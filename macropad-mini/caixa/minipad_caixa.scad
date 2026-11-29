@@ -70,6 +70,12 @@ board_dims = [18, 23.5];   // largura, comprimento
 usb_w = 13; usb_h = 7.5;   // furo do USB-C
 board_ledge = 1.5;         // altura dos apoios da placa
 
+/* [Knob] */
+// Furo do eixo do encoder (eixo de 6 mm com face plana a 4.5 mm).
+// 1 mm maior que a medida do eixo: o furo impresso sai menor que o desenho.
+knob_hole = 7.2;          // diametro
+knob_flat = 5.6;          // da face plana ate o lado oposto do furo
+
 $fn = 48;
 
 // ------------------------- medidas derivadas -------------------------
@@ -237,10 +243,9 @@ module knob() {
       cylinder(d = kd, h = kh, $fn = 64);
       translate([0, kd / 2 - 1.5, kh]) cylinder(d = 2, h = 0.6);   // marcador
     }
-    // eixo D: 6 mm com face plana a 4.5 mm
     translate([0, 0, -0.01]) intersection() {
-      cylinder(d = 6.2, h = kh - 2);
-      translate([-4, -3.1 + 1.5 + 0.1, 0]) cube([8, 8, kh]);
+      cylinder(d = knob_hole, h = kh - 2);
+      translate([-5, knob_hole / 2 - knob_flat, 0]) cube([10, 10, kh]);
     }
     // ranhuras de pegada
     for (a = [0 : 15 : 359]) rotate(a) translate([kd / 2 + 0.3, 0, 2]) cylinder(d = 1.6, h = kh, $fn = 12);

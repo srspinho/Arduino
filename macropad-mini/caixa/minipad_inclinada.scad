@@ -82,6 +82,12 @@ hinge_gap  = 1.0;         // quanto o painel comeca depois da dobra (ao longo da
 edge_chamfer = 0.5;       // chanfro nas bordas da face que vai na mesa
 screw_slot = 1.2;         // furos do painel ovais (comprimento extra ao longo da rampa)
 
+/* [Knob] */
+// Furo do eixo do encoder (eixo de 6 mm com face plana a 4.5 mm).
+// 1 mm maior que a medida do eixo: o furo impresso sai menor que o desenho.
+knob_hole = 7.2;          // diametro
+knob_flat = 5.6;          // da face plana ate o lado oposto do furo
+
 $fn = 48;
 
 // ------------------------- medidas derivadas -------------------------
@@ -314,8 +320,8 @@ module knob() {
       translate([0, kd / 2 - 1.5, kh]) cylinder(d = 1.8, h = 0.5);
     }
     translate([0, 0, -0.01]) intersection() {
-      cylinder(d = 6.2, h = kh - 2);
-      translate([-4, -3.1 + 1.5 + 0.1, 0]) cube([8, 8, kh]);
+      cylinder(d = knob_hole, h = kh - 2);
+      translate([-5, knob_hole / 2 - knob_flat, 0]) cube([10, 10, kh]);
     }
     for (a = [0 : 15 : 359]) rotate(a) translate([kd / 2 + 0.3, 0, 2]) cylinder(d = 1.5, h = kh, $fn = 12);
   }
