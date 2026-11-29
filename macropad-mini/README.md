@@ -137,6 +137,13 @@ inclinado, bastam uns 31°.
   furos ovais nos parafusos do painel e canaletas mais longas.
 
 ![Corte de lado: folga na dobra entre a tampa das teclas e o painel](docs/inclinada_corte.png)
+- **Trava no meio do painel:** um gancho flexível embaixo do painel se prende
+  numa lingueta sobre uma coluna que sai do fundo, entre a tela e os pinos do
+  encoder. Assim o meio do painel não levanta. Para desmontar, puxe o painel
+  com firmeza: a face do dente é levemente inclinada e solta. Para desligar a
+  trava: `center_latch = false`.
+
+![Corte da trava do meio: gancho do painel preso na lingueta da coluna](docs/inclinada_trava.png)
 
 ![Tampa das teclas por baixo, com as nervuras](docs/inclinada_tampa.png)
 

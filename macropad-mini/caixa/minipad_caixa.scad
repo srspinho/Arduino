@@ -73,8 +73,8 @@ board_ledge = 1.5;         // altura dos apoios da placa
 /* [Knob] */
 // Furo do eixo do encoder (eixo de 6 mm com face plana a 4.5 mm).
 // 1 mm maior que a medida do eixo: o furo impresso sai menor que o desenho.
-knob_hole = 7.2;          // diametro
-knob_flat = 5.6;          // da face plana ate o lado oposto do furo
+knob_hole = 6.7;          // diametro (testado: 6.2 ficou apertado, 7.2 ficou folgado)
+knob_flat = 5.1;          // da face plana ate o lado oposto do furo
 
 $fn = 48;
 

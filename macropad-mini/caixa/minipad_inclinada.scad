@@ -85,8 +85,8 @@ screw_slot = 1.2;         // furos do painel ovais (comprimento extra ao longo d
 /* [Knob] */
 // Furo do eixo do encoder (eixo de 6 mm com face plana a 4.5 mm).
 // 1 mm maior que a medida do eixo: o furo impresso sai menor que o desenho.
-knob_hole = 7.2;          // diametro
-knob_flat = 5.6;          // da face plana ate o lado oposto do furo
+knob_hole = 6.7;          // diametro (testado: 6.2 ficou apertado, 7.2 ficou folgado)
+knob_flat = 5.1;          // da face plana ate o lado oposto do furo
 
 $fn = 48;
 
@@ -113,6 +113,17 @@ win = [scr[2] + 2 * win_margin, scr[3] + 2 * win_margin];
 glass_t = scr[6];
 enc_c = [W - wall - fit - (ky_enc_from_end + 0.5), L0 / 2];   // encoder no mesmo lugar
 ky_x0 = enc_c[0] - (ky_pcb[0] - ky_enc_from_end);
+
+/* [Trava do meio do painel] */
+// Um gancho embaixo do painel prende numa lingueta sustentada por uma coluna
+// que sai do fundo. Fica entre a tela e os pinos do encoder.
+center_latch = true;
+latch_w    = 6;           // largura do gancho
+latch_len  = 7;           // comprimento do gancho (abaixo do painel)
+latch_t    = 1.6;         // espessura do gancho (quanto mais fino, mais macio)
+latch_barb = 1.0;         // quanto o dente do gancho avanca sob a lingueta
+latch_x = (scr_c[0] + scr[0] / 2 + 1.5 + ky_x0 - ky_pins) / 2;   // meio do vao livre
+latch_s = L / 2;
 
 plate_posts = [[cxy, cxy], [W - cxy, cxy], [cxy, y_k - 3.5], [W - cxy, y_k - 3.5]];
 panel_posts = [[cxy, 3.5], [W - cxy, 3.5], [cxy, L - 3.5], [W - cxy, L - 3.5]];   // (x, s)
@@ -190,6 +201,39 @@ module panel_snaps(groove) {
   }
 }
 
+// ------------------------ trava do meio do painel --------------------
+// Coordenadas do painel: x, s (ao longo da rampa), t (perpendicular; negativo = para dentro).
+// Gancho: lamina que desce do painel, com um dente virado para a frente (-s).
+module latch_hook() {
+  tip = -latch_len;
+  translate([latch_x - latch_w / 2, 0, 0]) rotate([90, 0, 90]) linear_extrude(latch_w)
+    polygon([
+      [latch_s, 0.01], [latch_s + latch_t, 0.01], [latch_s + latch_t, tip],   // lamina
+      [latch_s - 0.2, tip],                                                    // ponta
+      [latch_s - latch_barb, tip + 1.2],                                       // rampa de entrada
+      [latch_s - latch_barb, tip + 1.8],                                       // dente
+      [latch_s, tip + 2.1],                                                    // face que segura (um pouco inclinada: da para soltar puxando forte)
+    ]);
+}
+// Lingueta (fica logo acima do dente) + coluna ate o fundo.
+module latch_catch() {
+  tip = -latch_len;
+  t_low = tip + 2.1 + 0.2;            // face de baixo da lingueta (0.2 mm acima do dente)
+  t_high = t_low + 2.5;
+  s0 = latch_s - latch_barb - 4;      // comeco da lingueta (lado da frente)
+  s1 = latch_s - 0.3;                 // ponta da lingueta (0.3 mm do gancho)
+  sp = latch_s - latch_barb - 0.6;    // ate onde a coluna sustenta (deixa o vao do dente)
+  w = latch_w + 2;
+  // lingueta
+  on_panel() translate([latch_x - w / 2, s0, t_low]) cube([w, s1 - s0, t_high - t_low]);
+  // coluna: da parte de tras da lingueta ate o fundo, na vertical
+  a = P(0, s0, t_low); b = P(0, sp, t_low); c = P(0, sp, t_high); d = P(0, s0, t_high);
+  hull() {
+    on_panel() translate([latch_x - w / 2, s0, t_low]) cube([w, sp - s0, t_high - t_low]);
+    for (q = [a, b, c, d]) translate([latch_x - w / 2, q[1] - 0.01, 0]) cube([w, 0.02, floor_t + 0.01]);
+  }
+}
+
 // nervuras entre as teclas (presas na tampa, encostam no fundo)
 module plate_ribs() {
   h = inner_h - rib_gap;
@@ -226,6 +270,7 @@ module bottom() {
             translate([bot[0], bot[1], 0]) cylinder(d = post_d, h = floor_t + 0.01);
           }
         }
+        if (center_latch) latch_catch();
         // berco da RP2040-Zero, encostado na parede de tras
         translate([board_x - bw / 2, D - wall - bl, floor_t]) {
           for (x = [0, bw - 2]) translate([x, 0, 0]) cube([2, bl, board_ledge]);
@@ -281,6 +326,7 @@ module panel() {
       for (x = [wall + fit, W - wall - fit - lip_t])
         translate([x, 4, -lip_h]) cube([lip_t, L - 8 - wall, lip_h]);
       panel_snaps(false);
+      if (center_latch) latch_hook();
       // cantoneiras da tela
       translate([scr_c[0], scr_c[1], -hh])
         for (sx = [-1, 1], sy = [-1, 1])
