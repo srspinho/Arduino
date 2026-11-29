@@ -39,7 +39,7 @@ sw_chamfer = 0.4;
 
 /* [Caixa] */
 edge     = 3.2;
-strip    = 35;            // profundidade (em planta) da parte inclinada
+strip    = 38;            // profundidade (em planta) da parte inclinada
 corner_r = 3;
 wall     = 2.0;
 floor_t  = 1.6;
@@ -71,7 +71,16 @@ rib_gap   = 0.2;          // folga ate o fundo
 wire_pass = [7, 4];       // vao para os fios na ponta de cada nervura (largura, altura)
 
 /* [Posicoes] */
-scr_up = 3;               // tela 3 mm mais para cima (ao longo do painel)
+scr_up = 6;               // tela 6 mm mais para cima que na 1a versao (ao longo do painel)
+
+/* [Folgas do painel] */
+// O painel e impresso com a frente na mesa: a 1a camada "espalha" (pe de
+// elefante) e a borda da frente encostava na tampa das teclas, fazendo o
+// painel envergar. Agora: 1 mm de folga na dobra + chanfro na borda +
+// furos ovais para os parafusos.
+hinge_gap  = 1.0;         // quanto o painel comeca depois da dobra (ao longo da rampa)
+edge_chamfer = 0.5;       // chanfro nas bordas da face que vai na mesa
+screw_slot = 1.2;         // furos do painel ovais (comprimento extra ao longo da rampa)
 
 $fn = 48;
 
@@ -154,7 +163,7 @@ module side_profile() {
 // pos: ponto na face externa da aba; dir: para onde a face aponta; len ao longo da face.
 module snap(pos, dir, groove) {
   r = groove ? snap_r + 0.2 : snap_r;
-  l = groove ? snap_len + 1 : snap_len;
+  l = groove ? snap_len + 2 : snap_len;   // canaleta mais longa: o painel pode acomodar
   c = snap_out - snap_r;                    // centro do cilindro em relacao a face
   translate(pos + c * dir)
     rotate(dir[0] != 0 ? [90, 0, 0] : [0, 90, 0])
@@ -246,6 +255,8 @@ module plate() {
       if (ribs) plate_ribs();
     }
     key_positions() switch_hole(sw_cut);
+    // chanfro na borda de tras (encontra o painel)
+    translate([-1, d, plate_t]) rotate([45, 0, 0]) cube([W + 2, edge_chamfer * 1.42, edge_chamfer * 1.42], center = true);
     for (p = plate_posts) {
       translate([p[0], p[1], -5]) cylinder(d = screw_hole, h = 10);
       translate([p[0], p[1], plate_t - 0.6]) cylinder(d1 = screw_hole, d2 = screw_hole + 1.2, h = 0.61);
@@ -274,14 +285,21 @@ module panel() {
                 translate([-6, -6, -1]) cube([6, 6, hh + 2]);
               }
     }
+    // folga na dobra (o painel comeca hinge_gap depois)
+    translate([-1, -1, -lip_h - 10]) cube([W + 2, 1 + hinge_gap, lip_h + 20]);
+    // chanfro nas bordas da frente (face de cima = face que vai na mesa)
+    translate([-1, hinge_gap, plate_t]) rotate([45, 0, 0]) cube([W + 2, edge_chamfer * 1.42, edge_chamfer * 1.42], center = true);
+    for (x = [0, W]) translate([x, L / 2, plate_t]) rotate([0, 45, 0]) cube([edge_chamfer * 1.42, L + 2, edge_chamfer * 1.42], center = true);
+    translate([-1, L, plate_t]) rotate([45, 0, 0]) cube([W + 2, edge_chamfer * 1.42, edge_chamfer * 1.42], center = true);
     translate([enc_c[0], enc_c[1], -5]) cylinder(d = enc_hole, h = 10);
     translate([win_c[0], win_c[1], -0.01]) hull() {
       cube([win[0], win[1], 0.01], center = true);
       translate([0, 0, plate_t]) cube([win[0] + 2 * plate_t, win[1] + 2 * plate_t, 0.02], center = true);
     }
     for (p = panel_posts) {
-      translate([p[0], p[1], -5]) cylinder(d = screw_hole, h = 10);
-      translate([p[0], p[1], plate_t - 0.6]) cylinder(d1 = screw_hole, d2 = screw_hole + 1.2, h = 0.61);
+      hull() for (ds = [-screw_slot / 2, screw_slot / 2]) translate([p[0], p[1] + ds, -5]) cylinder(d = screw_hole, h = 10);
+      hull() for (ds = [-screw_slot / 2, screw_slot / 2])
+        translate([p[0], p[1] + ds, plate_t - 0.6]) cylinder(d1 = screw_hole, d2 = screw_hole + 1.2, h = 0.61);
       translate([p[0], p[1], -lip_h - 1]) cylinder(d = post_d + 1.2, h = lip_h + 1);   // abas livres nos postes
     }
   }

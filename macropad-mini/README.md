@@ -120,7 +120,7 @@ virado para quem usa. Na versão reta, os keycaps escondem a tela: era preciso
 olhar de cima, a uns 56°, para ver a borda de baixo da imagem. Com o painel
 inclinado, bastam uns 31°.
 
-**101.7 × 59.3 mm**, com **14 mm** de altura na frente e **30.4 mm** atrás.
+**101.7 × 62.3 mm**, com **14 mm** de altura na frente e **31.8 mm** atrás.
 
 - **Encaixe por pressão:** as abas da tampa e do painel têm saliências que
   entram em canaletas nas paredes. As peças ficam presas sozinhas, e os
@@ -128,7 +128,15 @@ inclinado, bastam uns 31°.
 - **Nervuras na tampa das teclas:** uma entre cada par de teclas, indo até o
   fundo (0.2 mm de folga), para a tampa não dobrar quando você aperta as
   teclas. Cada nervura tem um vão de 7 × 4 mm na ponta para os fios passarem.
-- **Tela 3 mm mais para cima** no painel; o encoder continua no mesmo lugar.
+- **Tela 6 mm mais para cima** no painel do que na primeira versão; o encoder
+  continua no mesmo lugar.
+- **O painel não enverga:** ele é impresso com a frente na mesa, e a primeira
+  camada sempre "espalha" um pouco (pé de elefante). Na versão anterior, a
+  borda da frente do painel encostava na tampa das teclas e o painel
+  envergava. Agora há 1 mm de folga na dobra, chanfro de 0.5 mm nas bordas,
+  furos ovais nos parafusos do painel e canaletas mais longas.
+
+![Corte de lado: folga na dobra entre a tampa das teclas e o painel](docs/inclinada_corte.png)
 
 ![Tampa das teclas por baixo, com as nervuras](docs/inclinada_tampa.png)
 
