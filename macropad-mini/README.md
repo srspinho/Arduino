@@ -126,6 +126,18 @@ soldados, placa no berço, e só então feche com os parafusos.
 
 ### Versão inclinada (`caixa/minipad_inclinada.scad`)
 
+Serve para as duas telas: mude `screen` no arquivo (`"lcd190"`, o padrão, ou
+`"lcd096"`).
+
+**Com a tela de 1.9"** (**101.7 × 66.3 mm**, com 14 mm de altura na frente e
+33.7 mm atrás):
+
+![Caixa inclinada, tela de 1.9"](docs/inclinada_190.png)
+
+![Por dentro, com os módulos](docs/inclinada_190_dentro.png)
+
+**Com a tela de 0.96":**
+
 ![Caixa inclinada](docs/inclinada.png)
 
 ![Vista de lado](docs/inclinada_lado.png)
@@ -135,7 +147,7 @@ virado para quem usa. Na versão reta, os keycaps escondem a tela: era preciso
 olhar de cima, a uns 56°, para ver a borda de baixo da imagem. Com o painel
 inclinado, bastam uns 31°.
 
-**101.7 × 62.3 mm**, com **14 mm** de altura na frente e **31.8 mm** atrás.
+Com a tela de 0.96", a caixa tem **101.7 × 62.3 mm**, com **14 mm** de altura na frente e **31.8 mm** atrás.
 
 - **Encaixe por pressão:** as abas da tampa e do painel têm saliências que
   entram em canaletas nas paredes. As peças ficam presas sozinhas, e os
@@ -166,10 +178,23 @@ inclinado, bastam uns 31°.
 
 | Peça | Arquivo | Como imprimir |
 |---|---|---|
-| Caixa | `caixa/stl/inclinada_bottom.stl` | fundo na mesa (as paredes já têm a rampa) |
-| Tampa das teclas | `caixa/stl/inclinada_plate.stl` | já sai virada |
-| Painel da tela e do encoder | `caixa/stl/inclinada_panel.stl` | já sai virado (frente na mesa) |
-| Knob | `caixa/stl/inclinada_knob.stl` | em pé |
+Os arquivos têm o tamanho da tela no nome: `inclinada_190_…` (1.9") ou
+`inclinada_096_…` (0.96").
+
+| Peça | Arquivo | Como imprimir |
+|---|---|---|
+| Teste da tela | `caixa/stl/inclinada_190_teste_tela.stl` | **imprima primeiro** (pedaço do painel só com a tela) |
+| Caixa | `caixa/stl/inclinada_190_bottom.stl` | fundo na mesa (as paredes já têm a rampa) |
+| Tampa das teclas | `caixa/stl/inclinada_190_plate.stl` | já sai virada |
+| Painel da tela e do encoder | `caixa/stl/inclinada_190_panel.stl` | já sai virado (frente na mesa) |
+| Knob | `caixa/stl/inclinada_190_knob.stl` | em pé |
+
+- **Tela de 1.9":** a área visível (42.72 × 22.70 mm) é padrão do painel, mas
+  a **placa** do módulo muda de fabricante para fabricante. O arquivo usa
+  50 × 30 mm, com o vidro centralizado e 2 mm de vidro sobre a placa (`scr190`
+  no começo do `.scad`). Meça a sua e imprima o teste da tela antes do painel.
+- Na tela de 1.9", a placa ocupa quase todo o painel, então a trava do meio
+  fica em cima da plaquinha do encoder.
 
 - **8 parafusos M2 × 8 mm**: 4 na tampa das teclas e 4 no painel.
 - Fios soldados direto, como na versão compacta.
