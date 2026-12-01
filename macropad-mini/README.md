@@ -1,7 +1,19 @@
 # MiniPad: 5 teclas, encoder e tela colorida
 
 Versão compacta do MacroPad, com **5 teclas**, um **encoder rotativo** EC11 e uma
-tela colorida **ST7735S** (SPI de 4 fios). A placa é uma **Waveshare RP2040-Zero**.
+tela colorida SPI de 4 fios: **ST7789 1.9" 320×170** (padrão) ou **ST7735S**
+(0.96", 1.44" ou 1.8"). A placa é uma **Waveshare RP2040-Zero**.
+
+### Tela de 1.9" (320×170)
+
+![Animação na tela de 1.9"](docs/animacao_190.gif)
+
+![Telas de 1.9"](docs/telas_190.png)
+
+Com 4 vezes mais pixels, a tela de 1.9" tem um layout próprio: dial maior,
+ícones de 32 px com o nome embaixo de cada tecla, e fontes maiores.
+
+### Tela de 0.96" (160×80)
 
 ![Animação](docs/animacao.gif)
 
@@ -33,7 +45,7 @@ tela colorida **ST7735S** (SPI de 4 fios). A placa é uma **Waveshare RP2040-Zer
 | Qtd | Peça | Observação |
 |---|---|---|
 | 1 | Waveshare RP2040-Zero | ou Raspberry Pi Pico (mesmos GPIOs) |
-| 1 | Tela ST7735S SPI | 0.96" 80x160 IPS (padrão), 1.8" 128x160 ou 1.44" 128x128 |
+| 1 | Tela SPI de 4 fios | 1.9" 170x320 ST7789 (padrão), ou ST7735S: 0.96" 80x160, 1.8" 128x160, 1.44" 128x128 |
 | 5 | Switches mecânicos (MX ou compatíveis) + keycaps | |
 | 1 | Encoder EC11 com botão + knob | |
 | — | Fios finos | não precisa de diodos nem de resistores |
@@ -57,6 +69,9 @@ Todas as teclas e o encoder fecham contato com o **GND**: o firmware liga os
 | Tela | BLK (BL / LED) | GP13 |
 
 Nos módulos, "SCL" e "SDA" são nomes enganosos: a ligação é **SPI**, não I2C.
+A tela de 1.9" (ST7789) tem os mesmos 8 pinos dos módulos ST7735S e usa a
+mesma ligação. Num teste avulso, essa tela funcionou em GP2 a GP7 (SPI0), mas
+no MiniPad esses pinos são das teclas e do encoder.
 Ficam livres GP14, GP15 e GP26 a GP29.
 
 Os nomes dos pinos estão impressos na própria placa (GP0 a GP15 nas laterais e na ponta).
@@ -195,10 +210,11 @@ a tela de 0.96" e o encoder na plaquinha KY-040 (pinos CLK, DT, SW, + e GND).
 
 | Sintoma | Ajuste |
 |---|---|
-| Tela de outro tamanho | `LCD_MODEL` → `LCD_180`, `LCD_096` ou `LCD_144` |
-| Borda com "lixo" ou imagem deslocada | troque `LCD_INIT` (ex.: `INITR_GREENTAB`) |
+| Tela de outro tamanho | `LCD_MODEL` → `LCD_190`, `LCD_096`, `LCD_180` ou `LCD_144` |
+| Tela em outros pinos | `LCD_SCK`, `LCD_MOSI`, `LCD_CS`, `LCD_DC`, `LCD_RST`, `LCD_BL`. A porta SPI (SPI0 ou SPI1) é escolhida pelo pino SCK. GP0 a GP7 já são das teclas e do encoder |
+| Borda com "lixo" ou imagem deslocada (ST7735S) | troque `LCD_INIT` (ex.: `INITR_GREENTAB`) |
 | Vermelho e azul trocados | `LCD_BGR 1` |
-| Cores em negativo | `LCD_INVERT 1` (ou 0, se já estiver em 1) |
+| Cores em negativo | inverta `LCD_INVERT` (a de 1.9" já vem com 1) |
 | Imagem de cabeça para baixo | `LCD_ROTATION 3` |
 | Imagem com falhas ou riscos | `LCD_SPI_HZ 16000000` (fios longos) |
 | LED da placa com cor trocada | `BOARD_LED_ORDER NEO_GRB` |

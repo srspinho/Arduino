@@ -3,6 +3,7 @@
 //
 //   +--------------------------------------+
 //   | Midia                        o o o o |  cabecalho na cor da camada
+//   (o desenho se adapta a tela: 160x80, 128x128, 160x128 ou 320x170)
 //   |  .---.   🔉 Volume -                  |
 //   | ( \ o )  🔊 Volume +                  |  dial do encoder + dicas
 //   |  '---'   🔇 Mudo                      |  (ou a ultima acao, grande)
@@ -21,18 +22,28 @@ namespace ui {
 using namespace gfx;
 
 // ------------------------------ layout --------------------------------
-static const int16_t HEAD_H = H >= 120 ? 18 : 14;
-static const int16_t KEYS_H = H >= 120 ? 34 : 28;
+static const bool BIG = W >= 300;                       // tela grande (1.9" 320x170)
+static const int16_t HEAD_H = BIG ? 26 : (H >= 120 ? 18 : 14);
+static const int16_t KEYS_H = BIG ? 58 : (H >= 120 ? 34 : 28);
 static const int16_t KEYS_Y = H - KEYS_H;
 static const int16_t HERO_Y = HEAD_H;
 static const int16_t HERO_H = KEYS_Y - HERO_Y;
 static const int16_t CELL_W = W / NUM_KEYS;
-static const int16_t DIAL_MAX = W >= 150 ? 22 : 15;     // tela estreita: dial menor
+static const int16_t DIAL_MAX = BIG ? 34 : (W >= 150 ? 22 : 15);   // tela estreita: dial menor
 static const int16_t DIAL_R = HERO_H / 2 - 6 > DIAL_MAX ? DIAL_MAX : HERO_H / 2 - 6;
-static const int16_t DIAL_CX = (W >= 150 ? 7 : 5) + DIAL_R;
+static const int16_t DIAL_CX = (BIG ? 12 : (W >= 150 ? 7 : 5)) + DIAL_R;
 static const int16_t DIAL_CY = HERO_Y + HERO_H / 2;
-static const int16_t TXT_X = DIAL_CX + DIAL_R + (W >= 150 ? 9 : 6);
+static const int16_t TXT_X = DIAL_CX + DIAL_R + (BIG ? 18 : (W >= 150 ? 9 : 6));
 static const int16_t TXT_W = W - TXT_X - 4;
+static const float SC = DIAL_R / 22.0f;                 // escala dos detalhes do dial
+static const float PS = BIG ? 1.4f : 1.0f;              // escala das particulas
+
+// Fontes por tamanho de tela
+static const Font &F_HEAD = BIG ? FONT_HEAD : FONT_MED;      // cabecalho
+static const Font &F_TEXT = BIG ? FONT_MED : FONT_SMALL;     // dicas e legendas
+static const Font &F_LOGO = BIG ? FONT_LOGO_XL : FONT_LOGO;
+static const Font *const HERO_FONTS[3] = {                   // ultima acao (do maior ao menor)
+  BIG ? &FONT_XL : &FONT_BIG, BIG ? &FONT_BIG : &FONT_MED, BIG ? &FONT_MED : &FONT_SMALL};
 
 // ------------------------------ tempos --------------------------------
 static const uint32_t BOOT_MS = 1900;
@@ -73,8 +84,7 @@ static inline float frand(float a, float b) { return a + (b - a) * (rnd() & 0xFF
 
 // Icone + texto de um rotulo ("⏯ Play/Pause" -> icone ⏯ e texto "Play/Pause")
 struct Label {
-  const Icon *big;     // 22 px (ou nullptr)
-  const Icon *small;   // 14 px (ou nullptr)
+  uint32_t code;       // emoji do icone (0 = sem icone)
   const char *text;
 };
 
@@ -88,20 +98,37 @@ static const Icon *findIcon(const Icon *list, uint16_t count, uint32_t code) {
   return nullptr;
 }
 
+// Tamanhos de icone: 14, 22 e 32 px
+enum IconSize : uint8_t { IC_S, IC_L, IC_XL };
+static const IconSize KEY_IC  = BIG ? IC_XL : IC_L;   // nas teclas
+static const IconSize HINT_IC = BIG ? IC_L : IC_S;    // nas dicas do encoder
+static const IconSize HERO_IC = BIG ? IC_XL : IC_L;   // na ultima acao
+static uint8_t iconPx(IconSize s) { return s == IC_S ? ICON_S_SIZE : (s == IC_L ? ICON_L_SIZE : ICON_XL_SIZE); }
+static const Icon *iconOf(const Label &l, IconSize s) {
+  if (!l.code) return nullptr;
+  if (s == IC_S) return findIcon(ICONS_S, ICONS_S_COUNT, l.code);
+  if (s == IC_L) return findIcon(ICONS_L, ICONS_L_COUNT, l.code);
+  return findIcon(ICONS_XL, ICONS_XL_COUNT, l.code);
+}
+
 static Label parseLabel(const char *s) {
-  Label l = {nullptr, nullptr, s ? s : ""};
+  Label l = {0, s ? s : ""};
   if (!s || (uint8_t)s[0] < 0x80) return l;
   const char *p = s;
   uint32_t code = nextChar(p);
-  const Icon *big = findIcon(ICONS_L, ICONS_L_COUNT, code);
-  if (!big) return l;
-  l.big = big;
-  l.small = findIcon(ICONS_S, ICONS_S_COUNT, code);
+  if (!findIcon(ICONS_L, ICONS_L_COUNT, code)) return l;
+  l.code = code;
   const char *q = p;
   if (nextChar(q) == 0xFE0F) p = q;   // pula o seletor de emoji
   while (*p == ' ') p++;
   l.text = p;
   return l;
+}
+
+// Altura das letras maiusculas (para centralizar texto na vertical)
+static int16_t capH(const Font &f) {
+  const Glyph *g = findGlyph(f, 'H');
+  return g ? g->h : f.ascent;
 }
 
 static void drawIcon(const Icon *ic, uint8_t size, int16_t x, int16_t y, uint8_t alpha = 255) {
@@ -188,7 +215,7 @@ static uint32_t ledFlashAt = 0;
 static bool sleeping = false;
 
 struct Star { float x, y, z; };
-static const uint8_t NUM_STARS = 70;
+static const uint8_t NUM_STARS = BIG ? 120 : 70;
 static Star stars[NUM_STARS];
 
 static void spawn(float x, float y, float vx, float vy, uint16_t c, uint16_t life, float size) {
@@ -204,7 +231,7 @@ static void burst(float x, float y, uint16_t c, uint8_t n, float speed, bool upw
     float ang = upward ? frand(-2.6f, -0.55f) : frand(0, 6.283f);
     float sp = frand(speed * 0.4f, speed);
     uint16_t col = (rnd() & 3) == 0 ? C_WHITE : lighten(c, (uint8_t)frand(0, 120));
-    spawn(x, y, cosf(ang) * sp, sinf(ang) * sp, col, (uint16_t)frand(350, 800), frand(0.8f, 1.9f));
+    spawn(x, y, cosf(ang) * sp * PS, sinf(ang) * sp * PS, col, (uint16_t)frand(350, 800), frand(0.8f, 1.9f) * PS);
   }
 }
 
@@ -292,13 +319,14 @@ static void drawHeader(uint8_t li, uint32_t now, bool live) {
       fillRect(sx + dx, 0, 1, HEAD_H - 1, C_WHITE, (uint8_t)(70 - abs(dx) * 5));
   }
   uint16_t tc = contrast(acc);
-  int16_t base = HEAD_H / 2 + 4;
-  text(FONT_MED, 5, base, L.name, tc);
+  int16_t base = (HEAD_H + capH(F_HEAD)) / 2 - 1;
+  text(F_HEAD, BIG ? 9 : 5, base, L.name, tc);
   // bolinhas das camadas
+  float dr = BIG ? 3.6f : 2.6f, gap = BIG ? 12.0f : 8.0f;
   for (uint8_t i = 0; i < NUM_LAYERS; i++) {
-    float cx = W - 6 - (NUM_LAYERS - 1 - i) * 8.0f, cy = HEAD_H / 2.0f - 0.5f;
-    if (i == li) fillCircle(cx, cy, 2.6f, tc);
-    else ring(cx, cy, 2.2f, 1.0f, tc, 140);
+    float cx = W - (BIG ? 10 : 6) - (NUM_LAYERS - 1 - i) * gap, cy = HEAD_H / 2.0f - 0.5f;
+    if (i == li) fillCircle(cx, cy, dr, tc);
+    else ring(cx, cy, dr - 0.4f, BIG ? 1.3f : 1.0f, tc, 140);
   }
 }
 
@@ -306,7 +334,7 @@ static void drawDial(uint8_t li, uint32_t now, bool live) {
   uint16_t acc = accentOf(li);
   float ang = live ? dialAngle : 0;
   float cx = DIAL_CX, cy = DIAL_CY;
-  float rk = DIAL_R - 7.5f;   // raio do botao
+  float rk = DIAL_R - 7.5f * SC;   // raio do botao
 
   // marcas em volta (a mais perto do ponteiro acende)
   for (int i = 0; i < 12; i++) {
@@ -315,41 +343,41 @@ static void drawDial(uint8_t li, uint32_t now, bool live) {
     if (diff > 180) diff = 360 - diff;
     float rad = a * 0.0174533f;
     uint8_t lit = diff < 30 ? (uint8_t)((30 - diff) * 8) : 0;
-    fillCircle(cx + sinf(rad) * (DIAL_R + 0.5f), cy - cosf(rad) * (DIAL_R + 0.5f), 1.0f,
+    fillCircle(cx + sinf(rad) * (DIAL_R + 0.5f), cy - cosf(rad) * (DIAL_R + 0.5f), 1.0f * SC,
                blend(cTrack(), acc, lit), 255);
   }
-  ring(cx, cy, DIAL_R - 3.5f, 1.6f, cTrack());
+  ring(cx, cy, DIAL_R - 3.5f * SC, 1.6f * SC, cTrack());
 
   // rastro do giro
   if (live && dialTrail > 1) {
     float t0 = ang - dialDir * dialTrail;
-    arc(cx, cy, DIAL_R - 3.5f, 2.6f, t0, ang, acc, (uint8_t)(dialTrail > 60 ? 255 : 120 + dialTrail * 2));
+    arc(cx, cy, DIAL_R - 3.5f * SC, 2.6f * SC, t0, ang, acc, (uint8_t)(dialTrail > 60 ? 255 : 120 + dialTrail * 2));
   }
 
   // botao com "volume": sombra, corpo e reflexo
-  fillCircle(cx + 1, cy + 1.5f, rk, rgb(6, 7, 10));
+  fillCircle(cx + 1 * SC, cy + 1.5f * SC, rk, rgb(6, 7, 10));
   fillCircle(cx, cy, rk, rgb(34, 38, 50));
-  fillCircle(cx - 1.2f, cy - 1.2f, rk - 2.2f, rgb(46, 51, 66));
-  fillCircle(cx - 2.2f, cy - 2.4f, rk * 0.45f, rgb(60, 66, 84), 120);
-  ring(cx, cy, rk, 1.0f, darken(acc, encHeld && live ? 255 : 110));
+  fillCircle(cx - 1.2f * SC, cy - 1.2f * SC, rk - 2.2f * SC, rgb(46, 51, 66));
+  fillCircle(cx - 2.2f * SC, cy - 2.4f * SC, rk * 0.45f, rgb(60, 66, 84), 120);
+  ring(cx, cy, rk, 1.0f * SC, darken(acc, encHeld && live ? 255 : 110));
 
   // ponteiro
   float rad = ang * 0.0174533f;
   float px = cx + sinf(rad) * rk * 0.62f, py = cy - cosf(rad) * rk * 0.62f;
-  fillCircle(px, py, 4.2f, acc, 70);
-  fillCircle(px, py, 2.1f, lighten(acc, 60));
+  fillCircle(px, py, 4.2f * SC, acc, 70);
+  fillCircle(px, py, 2.1f * SC, lighten(acc, 60));
 
   if (!live) return;
   // segurando o botao: anel pulsando (modo de troca de camada)
   if (encHeld) {
     float p = (sinf(now * 0.008f) + 1) * 0.5f;
-    ring(cx, cy, DIAL_R + 3, 1.5f, acc, (uint8_t)(90 + p * 150));
+    ring(cx, cy, DIAL_R + 3 * SC, 1.5f * SC, acc, (uint8_t)(90 + p * 150));
   }
   // onda do clique
   uint32_t dt = now - clickAt;
   if (clickSeen && dt < 450) {
     float p = dt / 450.0f;
-    ring(cx, cy, rk + p * (DIAL_R + 6 - rk), 3.0f * (1 - p) + 0.6f, lighten(acc, 80), (uint8_t)((1 - p) * 255));
+    ring(cx, cy, rk + p * (DIAL_R + 6 * SC - rk), (3.0f * (1 - p) + 0.6f) * SC, lighten(acc, 80), (uint8_t)((1 - p) * 255));
   }
 }
 
@@ -359,21 +387,25 @@ static void drawHints(uint8_t li, uint8_t alpha) {
   uint16_t acc = accentOf(li);
   const Action *acts[3] = {&L.encLeft, &L.encRight, &L.encClick};
   const char *marks[3] = {"↺", "↻", "●"};
-  int16_t rh = HERO_H / 3 > 16 ? 16 : HERO_H / 3;
+  int16_t maxRow = BIG ? 26 : 16;
+  int16_t rh = HERO_H / 3 > maxRow ? maxRow : HERO_H / 3;
   int16_t top = HERO_Y + (HERO_H - rh * 3) / 2;
+  int16_t ch = capH(F_TEXT);
+  int16_t px = iconPx(HINT_IC);
   char buf[40];
   for (uint8_t i = 0; i < 3; i++) {
     Label lb = parseLabel(acts[i]->type == A_NONE ? "—" : acts[i]->label);
-    int16_t base = top + rh * i + rh / 2 + 4;
+    int16_t base = top + rh * i + (rh + ch) / 2;
     int16_t x = TXT_X;
-    text(FONT_SMALL, x, base, marks[i], acc, alpha);
-    x += 11;
-    bool roomForIcon = textWidth(FONT_SMALL, lb.text) <= W - 3 - x - ICON_S_SIZE - 3;
-    if (lb.small && rh >= 14 && roomForIcon) {
-      drawIcon(lb.small, ICON_S_SIZE, x, base - 11, alpha);
-      x += ICON_S_SIZE + 3;
+    text(F_TEXT, x, base, marks[i], acc, alpha);
+    x += BIG ? 17 : 11;
+    const Icon *ic = iconOf(lb, HINT_IC);
+    bool roomForIcon = textWidth(F_TEXT, lb.text) <= W - 3 - x - px - 3;
+    if (ic && rh >= px && roomForIcon) {
+      drawIcon(ic, px, x, base - ch / 2 - px / 2, alpha);
+      x += px + (BIG ? 5 : 3);
     }
-    text(FONT_SMALL, x, base, fitText(FONT_SMALL, lb.text, W - 3 - x, buf, sizeof(buf)), cText(), alpha);
+    text(F_TEXT, x, base, fitText(F_TEXT, lb.text, W - 3 - x, buf, sizeof(buf)), cText(), alpha);
   }
 }
 
@@ -381,9 +413,11 @@ static void drawHints(uint8_t li, uint8_t alpha) {
 static void drawMessage(uint8_t li, uint32_t now, uint8_t alpha) {
   uint16_t acc = accentOf(li);
   Label lb = parseLabel(msgLabel);
+  const Icon *ic = iconOf(lb, HERO_IC);
+  int16_t px = iconPx(HERO_IC);
   float tin = (now - msgAt) / 220.0f;
   float pop = easeOutBack(tin);
-  int16_t dy = (int16_t)((1 - pop) * 7);
+  int16_t dy = (int16_t)((1 - pop) * 7 * SC);
   uint8_t a = (uint8_t)(alpha * clamp01(tin * 1.5f));
 
   // Tenta, nesta ordem, ate caber: fonte grande, media, media em 2 linhas,
@@ -392,44 +426,44 @@ static void drawMessage(uint8_t li, uint32_t now, uint8_t alpha) {
   const Font *f = nullptr;
   uint8_t lines = 0;
   bool useIcon = false;
-  for (int withIcon = lb.big ? 1 : 0; withIcon >= 0 && !lines; withIcon--) {
-    int16_t avail = TXT_W - (withIcon ? ICON_L_SIZE + 4 : 0);
-    const Font *opts[3] = {&FONT_BIG, &FONT_MED, &FONT_SMALL};
-    for (const Font *o : opts) {
-      lines = o == &FONT_BIG ? (textWidth(*o, lb.text) <= avail ? 1 : 0)
-                             : wrap2(*o, lb.text, avail, l1, l2, sizeof(l1));
-      if (lines == 1 && o == &FONT_BIG) { strncpy(l1, lb.text, sizeof(l1) - 1); l1[sizeof(l1) - 1] = 0; l2[0] = 0; }
+  for (int withIcon = ic ? 1 : 0; withIcon >= 0 && !lines; withIcon--) {
+    int16_t avail = TXT_W - (withIcon ? px + 5 : 0);
+    for (uint8_t k = 0; k < 3; k++) {
+      const Font *o = HERO_FONTS[k];
+      lines = k == 0 ? (textWidth(*o, lb.text) <= avail ? 1 : 0)
+                     : wrap2(*o, lb.text, avail, l1, l2, sizeof(l1));
+      if (lines == 1 && k == 0) { strncpy(l1, lb.text, sizeof(l1) - 1); l1[sizeof(l1) - 1] = 0; l2[0] = 0; }
       if (lines) { f = o; useIcon = withIcon; break; }
     }
   }
   if (!lines) {   // nada coube: corta com reticencias
-    f = &FONT_MED;
+    f = HERO_FONTS[1];
     useIcon = false;
-    fitText(FONT_MED, lb.text, TXT_W, l1, sizeof(l1));
+    fitText(*f, lb.text, TXT_W, l1, sizeof(l1));
     l2[0] = 0;
     lines = 1;
   }
-  int16_t iconW = useIcon ? ICON_L_SIZE + 4 : 0;
-  int16_t lineH = f == &FONT_BIG ? 20 : (f == &FONT_MED ? 13 : 11);
-  int16_t capH = HERO_H >= 50 ? 12 : 0;      // na tela de 80 px nao cabe a legenda
-  int16_t blockH = capH + lines * lineH;
+  int16_t asc = capH(*f);
+  int16_t lineH = asc + (asc * 9 / 20 > 4 ? asc * 9 / 20 : 4);
+  int16_t capRow = HERO_H >= 50 ? capH(F_TEXT) + (BIG ? 8 : 5) : 0;   // na tela de 80 px nao cabe a legenda
+  int16_t textH = lines * lineH;
+  int16_t bodyH = useIcon && px > textH ? px : textH;
+  int16_t blockH = capRow + bodyH;
   int16_t top = HERO_Y + (HERO_H - blockH) / 2 + dy;
 
-  if (capH) {
+  if (capRow) {
     char cap[40];
     if (msgCount > 1) snprintf(cap, sizeof(cap), "%s  ×%u", msgCaption, msgCount);
     else snprintf(cap, sizeof(cap), "%s", msgCaption);
-    text(FONT_SMALL, TXT_X, top + 9, cap, lighten(acc, 40), a);
+    text(F_TEXT, TXT_X, top + capH(F_TEXT), cap, lighten(acc, 40), a);
   }
-  int16_t y0 = top + capH;
+  int16_t y0 = top + capRow;
   int16_t tx = TXT_X;
   if (useIcon) {
-    int16_t iy = y0 + (lines * lineH - ICON_L_SIZE) / 2;
-    drawIcon(lb.big, ICON_L_SIZE, TXT_X, iy, a);
-    tx += iconW;
+    drawIcon(ic, px, TXT_X, y0 + (bodyH - px) / 2, a);
+    tx += px + 5;
   }
-  int16_t asc = f == &FONT_BIG ? 15 : (f == &FONT_MED ? 10 : 8);   // altura das maiusculas
-  int16_t b1 = y0 + asc + (lineH - asc) / 2;
+  int16_t b1 = y0 + (bodyH - textH) / 2 + asc + (lineH - asc) / 2;
   text(*f, tx, b1, l1, C_WHITE, a);
   if (l2[0]) text(*f, tx, b1 + lineH, l2, C_WHITE, a);
 }
@@ -441,8 +475,8 @@ static void drawHero(uint8_t li, uint32_t now, bool live) {
 
   if (live && encHeld) {   // segurando o encoder: modo de troca de camada
     int16_t base = HERO_Y + HERO_H / 2;
-    text(FONT_MED, TXT_X, base - 2, "Camadas", C_WHITE);
-    text(FONT_SMALL, TXT_X, base + 11, "gire para trocar", lighten(acc, 60));
+    text(*HERO_FONTS[1], TXT_X, base - 2, "Camadas", C_WHITE);
+    text(F_TEXT, TXT_X, base + (BIG ? 18 : 11), "gire para trocar", lighten(acc, 60));
     return;
   }
   uint32_t age = now - msgAt;
@@ -463,24 +497,41 @@ static void drawKeys(uint8_t li, bool live) {
   for (uint8_t i = 0; i < NUM_KEYS; i++) {
     float g = live ? keyGlow[i] : 0;
     bool down = live && keyDown[i];
-    int16_t x = i * CELL_W + 1 + (W - CELL_W * NUM_KEYS) / 2, y = KEYS_Y + 2;
-    int16_t w = CELL_W - 2, h = KEYS_H - 4;
-    if (g > 0.02f) fillRoundRect(x - 1, y - 1, w + 2, h + 2, 6, acc, (uint8_t)(g * 110));
-    fillRoundRect(x, y, w, h, 5, blend(cCell(), acc, (uint8_t)(g * 220)));
-    drawRoundRect(x, y, w, h, 5, acc, (uint8_t)(60 + g * 195));
+    int16_t m = BIG ? 2 : 1;   // espaco entre as teclas
+    int16_t x = i * CELL_W + m + (W - CELL_W * NUM_KEYS) / 2, y = KEYS_Y + 2;
+    int16_t w = CELL_W - 2 * m, h = KEYS_H - 4;
+    int16_t rr = BIG ? 8 : 5;
+    if (g > 0.02f) fillRoundRect(x - 1, y - 1, w + 2, h + 2, rr + 1, acc, (uint8_t)(g * 110));
+    fillRoundRect(x, y, w, h, rr, blend(cCell(), acc, (uint8_t)(g * 220)));
+    drawRoundRect(x, y, w, h, rr, acc, (uint8_t)(60 + g * 195));
     fillRect(x + 5, y + 1, w - 10, 1, C_WHITE, (uint8_t)(18 + g * 60));
 
     const Action &a = L.keys[i];
     int16_t push = down ? 1 : 0;   // o conteudo "afunda" 1 px com a tecla apertada
     if (a.type == A_NONE) {
-      fillCircle(x + w / 2.0f, y + h / 2.0f, 1.5f, cDim());
+      fillCircle(x + w / 2.0f, y + h / 2.0f, 1.5f * PS, cDim());
       continue;
     }
     Label lb = parseLabel(a.label);
-    if (lb.big) {
-      drawIcon(lb.big, ICON_L_SIZE, x + (w - ICON_L_SIZE) / 2, y + (h - ICON_L_SIZE) / 2 + push);
+    const Icon *ic = iconOf(lb, KEY_IC);
+    int16_t px = iconPx(KEY_IC);
+    uint16_t tc = blend(cText(), contrast(acc), (uint8_t)(g * 255));
+    if (ic && BIG) {
+      // tela grande: icone em cima e o nome embaixo
+      drawIcon(ic, px, x + (w - px) / 2, y + 5 + push);
+      textAligned(FONT_SMALL, x + w / 2, y + h - 6 + push, fitText(FONT_SMALL, lb.text, w - 6, l1, sizeof(l1)), 0, tc);
+    } else if (ic) {
+      drawIcon(ic, px, x + (w - px) / 2, y + (h - px) / 2 + push);
+    } else if (BIG) {
+      uint8_t n = wrap2(FONT_HEAD, lb.text, w - 6, l1, l2, sizeof(l1));
+      if (!n) { fitText(FONT_HEAD, lb.text, w - 6, l1, sizeof(l1)); n = 1; }
+      int16_t cy = y + h / 2 + push, ch = capH(FONT_HEAD);
+      if (n == 1) textAligned(FONT_HEAD, x + w / 2, cy + ch / 2, l1, 0, tc);
+      else {
+        textAligned(FONT_HEAD, x + w / 2, cy - 3, l1, 0, tc);
+        textAligned(FONT_HEAD, x + w / 2, cy + ch + 3, l2, 0, tc);
+      }
     } else {
-      uint16_t tc = blend(cText(), contrast(acc), (uint8_t)(g * 255));
       uint8_t n = wrap2(FONT_SMALL, lb.text, w - 3, l1, l2, sizeof(l1));
       if (!n) { fitText(FONT_SMALL, lb.text, w - 3, l1, sizeof(l1)); n = 1; }
       int16_t cy = y + h / 2 + push;
@@ -522,18 +573,18 @@ static void drawBoot(uint32_t t) {
     float p = (t - i * 110) / 900.0f;
     if (p <= 0 || p >= 1) continue;
     float r = 4 + easeOutCubic(p) * (W * 0.75f);
-    ring(cx, cy, r, 2.5f * (1 - p) + 0.5f, hue(i * 300 + t / 2), (uint8_t)((1 - p) * 220));
+    ring(cx, cy, r, (2.5f * (1 - p) + 0.5f) * PS, hue(i * 300 + t / 2), (uint8_t)((1 - p) * 220));
   }
   // logo descendo no lugar
   float pl = easeOutBack((t - 250) / 600.0f);
   if (t > 250) {
-    int16_t y = (int16_t)(cy + 9 - (1 - pl) * 18);
+    int16_t y = (int16_t)(cy + capH(F_LOGO) / 2 - (1 - pl) * 18 * PS);
     uint8_t a = (uint8_t)(255 * clamp01((t - 250) / 300.0f));
-    textAligned(FONT_LOGO, (int16_t)cx, y, "MiniPad", 0, C_WHITE, a, rainbowFn);
+    textAligned(F_LOGO, (int16_t)cx, y, "MiniPad", 0, C_WHITE, a, rainbowFn);
   }
   if (t > 800) {
     uint8_t a = (uint8_t)(255 * clamp01((t - 800) / 400.0f));
-    textAligned(FONT_SMALL, (int16_t)cx, (int16_t)cy + 26, "RP2040 • 5 teclas", 0, cDim(), a);
+    textAligned(F_TEXT, (int16_t)cx, (int16_t)cy + capH(F_LOGO) / 2 + (BIG ? 30 : 17), "RP2040 • 5 teclas", 0, cDim(), a);
   }
   // escurece no final
   if (t > BOOT_MS - 300) fillRect(0, 0, W, H, C_BLACK, (uint8_t)(255 * clamp01((t - (BOOT_MS - 300)) / 300.0f)));
@@ -564,7 +615,7 @@ static void drawSaver(uint32_t now, float dt) {
   }
   // nome da camada respirando bem fraquinho
   uint8_t a = (uint8_t)(50 + 40 * sinf(now * 0.0015f));
-  textAligned(FONT_SMALL, W / 2, H - 6, LAYERS[layer].name, 0, acc, a);
+  textAligned(F_TEXT, W / 2, H - (BIG ? 10 : 6), LAYERS[layer].name, 0, acc, a);
 }
 
 // ------------------------------- API ----------------------------------

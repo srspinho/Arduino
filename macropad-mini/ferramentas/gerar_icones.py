@@ -23,7 +23,7 @@ ICONES = (
     "📋📄✂💾↩↪🗑🔍✏📌"          # edicao
     "⭐🔥💡⚙🎮🎬🔴🟢😀👍☕🚀🏠"   # diversos
 )
-SIZES = [("L", 22), ("S", 14)]   # teclas / dicas do encoder
+SIZES = [("L", 22), ("S", 14), ("XL", 32)]   # teclas / dicas do encoder / tela grande
 
 
 def render(ch, size, font):

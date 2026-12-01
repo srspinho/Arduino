@@ -20,9 +20,13 @@ FONTS = [
     ("FONT_MED", "Inter-Bold.otf", 12),            # cabecalho e dicas
     ("FONT_BIG", "InterDisplay-Bold.otf", 19),     # ultima acao
     ("FONT_LOGO", "InterDisplay-Black.otf", 26),   # animacao de abertura
+    # tamanhos extras para a tela grande (1.9" 320x170)
+    ("FONT_HEAD", "Inter-Bold.otf", 15),           # cabecalho
+    ("FONT_XL", "InterDisplay-Bold.otf", 28),      # ultima acao
+    ("FONT_LOGO_XL", "InterDisplay-Black.otf", 44),
 ]
 # a fonte do logo so precisa de letras e numeros (economiza ~30 KB de flash)
-ONLY_ASCII = {"FONT_LOGO"}
+ONLY_ASCII = {"FONT_LOGO", "FONT_LOGO_XL"}
 
 # ASCII + acentos do portugues (Latin-1) + alguns simbolos
 CHARS = [chr(c) for c in range(32, 127)] + [chr(c) for c in range(0xA0, 0x100)]

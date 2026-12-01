@@ -16,7 +16,12 @@
 // =====================================================================
 #include <SPI.h>
 #include <Adafruit_GFX.h>
+#define LCD_IS_ST7789 1      // 1 = 1.9" 170x320 (ST7789); 0 = modulos ST7735S (0.96", 1.44", 1.8")
+#if LCD_IS_ST7789
+#include <Adafruit_ST7789.h>
+#else
 #include <Adafruit_ST7735.h>
+#endif
 #include <Adafruit_NeoPixel.h>
 
 // ---- mesmos valores do config.h ----
@@ -30,12 +35,16 @@ static const uint8_t KEY_PINS[5] = {0, 1, 2, 3, 4};
 #define LCD_DC   8
 #define LCD_RST  12
 #define LCD_BL   13
-#define LCD_INIT INITR_MINI160x80 // 1.8": INITR_BLACKTAB   1.44": INITR_144GREENTAB
+#define LCD_INIT INITR_MINI160x80 // so ST7735S. 1.8": INITR_BLACKTAB   1.44": INITR_144GREENTAB
 #define LCD_ROTATION 1
-#define LCD_INVERT 0
+#define LCD_INVERT LCD_IS_ST7789   // o 1.9" precisa de cores invertidas
 #define LED_PIN  16
 
+#if LCD_IS_ST7789
+Adafruit_ST7789 tft(&SPI1, LCD_CS, LCD_DC, LCD_RST);
+#else
 Adafruit_ST7735 tft(&SPI1, LCD_CS, LCD_DC, LCD_RST);
+#endif
 Adafruit_NeoPixel led(1, LED_PIN, NEO_RGB + NEO_KHZ800);
 
 volatile int32_t encCount = 0;
@@ -81,7 +90,11 @@ void setup() {
   digitalWrite(LCD_BL, HIGH);
   SPI1.setSCK(LCD_SCK);
   SPI1.setTX(LCD_MOSI);
+#if LCD_IS_ST7789
+  tft.init(170, 320);
+#else
   tft.initR(LCD_INIT);
+#endif
   tft.setSPISpeed(16000000);
   tft.setRotation(LCD_ROTATION);
   tft.invertDisplay(LCD_INVERT);

@@ -15,7 +15,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 FIRMWARE = os.path.join(AQUI, "..", "..", "firmware", "MiniPad")
 DOCS = os.path.join(AQUI, "..", "..", "docs")
 ZOOM = 3
-MODELOS = {"180": "1.8\" 160x128", "96": "0.96\" 160x80", "144": "1.44\" 128x128"}
+MODELOS = {"190": "1.9\" 320x170", "180": "1.8\" 160x128", "96": "0.96\" 160x80", "144": "1.44\" 128x128"}
 
 
 def moldura(img):
@@ -38,29 +38,42 @@ def rodar(modelo, tmp):
     return pasta
 
 
+def folha_telas(pasta, nomes, cols, destino):
+    telas = [moldura(Image.open(os.path.join(pasta, n + ".ppm")).convert("RGB")) for n in nomes]
+    w, h = telas[0].size
+    rows = (len(telas) + cols - 1) // cols
+    folha = Image.new("RGB", (cols * (w + 12) + 12, rows * (h + 12) + 12), (12, 12, 14))
+    for i, t in enumerate(telas):
+        folha.paste(t, (12 + (i % cols) * (w + 12), 12 + (i // cols) * (h + 12)))
+    folha.save(destino)
+
+
+def gif(pasta, destino):
+    quadros = sorted(glob.glob(os.path.join(pasta, "anim_*.ppm")))
+    primeiro = Image.open(quadros[0])
+    k = 2 if primeiro.width <= 160 else 1
+    imgs = [Image.open(q).convert("RGB") for q in quadros]
+    imgs = [i.resize((i.width * k, i.height * k), Image.NEAREST).quantize(colors=255, method=Image.Quantize.MEDIANCUT) for i in imgs]
+    imgs[0].save(destino, save_all=True, append_images=imgs[1:], duration=40, loop=0, optimize=True)
+
+
+NOMES = ["abertura", "midia", "tecla", "encoder", "segurando",
+         "trocando", "reuniao", "edicao", "f13", "descanso"]
+
+
 def main():
     os.makedirs(DOCS, exist_ok=True)
     tmp = tempfile.mkdtemp()
     try:
-        # modelo principal: telas fixas + animacao
+        # 0.96" (160x80)
         pasta = rodar("96", tmp)
-        nomes = ["abertura", "midia", "tecla", "encoder", "segurando",
-                 "trocando", "reuniao", "edicao", "f13", "descanso"]
-        telas = [moldura(Image.open(os.path.join(pasta, n + ".ppm")).convert("RGB")) for n in nomes]
-        cols = 5
-        w, h = telas[0].size
-        folha = Image.new("RGB", (cols * (w + 12) + 12, 2 * (h + 12) + 12), (12, 12, 14))
-        for i, t in enumerate(telas):
-            folha.paste(t, (12 + (i % cols) * (w + 12), 12 + (i // cols) * (h + 12)))
-        folha.save(os.path.join(DOCS, "telas.png"))
-
-        quadros = sorted(glob.glob(os.path.join(pasta, "anim_*.ppm")))
-        gif = [Image.open(q).convert("RGB").resize((160 * 2, 80 * 2), Image.NEAREST) for q in quadros]
-        gif = [g.quantize(colors=255, method=Image.Quantize.MEDIANCUT) for g in gif]
-        gif[0].save(os.path.join(DOCS, "animacao.gif"), save_all=True, append_images=gif[1:],
-                    duration=40, loop=0, optimize=True)
-
-        # outros tamanhos de tela
+        folha_telas(pasta, NOMES, 5, os.path.join(DOCS, "telas.png"))
+        gif(pasta, os.path.join(DOCS, "animacao.gif"))
+        # 1.9" (320x170)
+        pasta = rodar("190", tmp)
+        folha_telas(pasta, NOMES, 2, os.path.join(DOCS, "telas_190.png"))
+        gif(pasta, os.path.join(DOCS, "animacao_190.gif"))
+        # outros tamanhos
         outras = []
         for m in ("180", "144"):
             p = rodar(m, tmp)
