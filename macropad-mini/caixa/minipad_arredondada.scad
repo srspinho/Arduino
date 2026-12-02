@@ -34,11 +34,17 @@ tilt = 25;            // inclinacao do painel, em graus (20 a 35)
 //  altura do vidro acima da placa]
 // 0.96": medido no modulo montado
 scr096 = [30.0, 24.0, 21.70, 10.80, -1.2, 0, 1.6];
-// 1.9" 170x320, 8 pinos: a area ativa (42.72 x 22.70 mm) e padrao do painel.
-// A PLACA varia entre fabricantes: MECA A SUA e imprima a peca "teste_tela".
-scr190 = [50.0, 30.0, 42.72, 22.70, 0, 0, 2.0];
+// 1.9" 170x320, 8 pinos (desenho do fabricante): placa 62 x 29 x 1.2 mm,
+// vidro 49.72 x 25.80 x 1.43 mm centralizado na placa, area ativa 42.72 x 22.70 mm.
+// A area ativa fica ~1.7 mm deslocada para o lado dos pinos (do outro lado
+// fica o cabo flat, com uma borda maior).
+scr190 = [62.0, 29.0, 42.72, 22.70, -1.7, 0, 1.43];
 scr = screen == "lcd190" ? scr190 : scr096;
-win_margin = screen == "lcd190" ? 0.6 : 0.5;
+// folga da janela em volta da area ativa: [ao longo da tela, na altura]
+// (1.9": 0.9 mm no comprimento cobre a incerteza da posicao da area ativa)
+win_margin = screen == "lcd190" ? [0.9, 0.6] : [0.5, 0.5];
+pcb_t = screen == "lcd190" ? 1.2 : 1.6;       // espessura da placa da tela
+scr_under = screen == "lcd190" ? 2.0 : 1.0;   // componentes embaixo da placa da tela
 
 /* [Encoder na plaquinha KY-040 (medida: 32 x 19 mm, eixo a 9 mm da ponta)] */
 ky_pcb = [32.0, 19.0];
@@ -126,13 +132,7 @@ function P(x, s, t) = [x, y_k + s * cos(tilt) - t * sin(tilt), H + s * sin(tilt)
 module on_panel() translate([0, y_k, H]) rotate([tilt, 0, 0]) children();
 
 // posicoes (no proprio painel: x e s)
-// 1.9": a placa ocupa quase todo o painel. Fica encostada nos pinos do
-// encoder (1 mm de folga) e centralizada entre os parafusos do painel.
-scr_c = screen == "lcd190"
-  ? [W - wall - fit - (ky_pcb[0] + 0.5) - ky_pins - 1 - (scr[0] / 2 + fit + 1.2), (3.5 + post_d / 2 + s_back_post - post_d / 2) / 2]
-  : [edge + 1.5 * pitch, L0 / 2 - 1 + scr_up];
-win_c = [scr_c[0] + scr[4], scr_c[1] + scr[5]];
-win = [scr[2] + 2 * win_margin, scr[3] + 2 * win_margin];
+win = [scr[2] + 2 * win_margin[0], scr[3] + 2 * win_margin[1]];
 glass_t = scr[6];
 enc_c = [W - wall - fit - (ky_enc_from_end + 0.5), L0 / 2];   // encoder no mesmo lugar
 ky_x0 = enc_c[0] - (ky_pcb[0] - ky_enc_from_end);
@@ -147,6 +147,17 @@ latch_t    = 1.6;         // espessura do gancho (quanto mais fino, mais macio)
 latch_barb = 1.0;         // quanto o dente do gancho avanca sob a lingueta
 // 0.96": no vao entre a tela e os pinos do encoder.
 // 1.9": a tela ocupa esse vao; a trava vai para cima da plaquinha do encoder.
+// 1.9": a placa (62 mm) nao cabe ao lado da plaquinha do encoder, mas a tela
+// inteira (vidro + placa + componentes) tem so ~4.6 mm de altura e a
+// plaquinha fica 6.5 mm abaixo do painel: a ponta da placa passa POR CIMA
+// da plaquinha e dos pinos dela. O que limita e o corpo do encoder e a trava.
+br = fit + 1.2;                                            // cantoneira em volta da placa
+scr_left_min  = cxy + post_d / 2 + 0.5 + br;               // depois dos parafusos da esquerda
+scr_right_max = min(enc_c[0] - 6 - 0.5, (ky_x0 + enc_c[0]) / 2 - (latch_w + 2) / 2 - 1) - br;
+scr_c = screen == "lcd190"
+  ? [(scr_left_min + scr_right_max) / 2, (3.5 + post_d / 2 + s_back_post - post_d / 2) / 2]
+  : [edge + 1.5 * pitch, L0 / 2 - 1 + scr_up];
+win_c = [scr_c[0] + scr[4], scr_c[1] + scr[5]];
 latch_x = screen == "lcd190" ? (ky_x0 + enc_c[0]) / 2 : (scr_c[0] + scr[0] / 2 + 1.5 + ky_x0 - ky_pins) / 2;
 latch_s = screen == "lcd190" ? enc_c[1] + ky_pcb[1] / 2 + 8.5 : L / 2;
 
@@ -162,8 +173,11 @@ echo(str("Caixa arredondada: ", W, " x ", D, " mm; altura ", H + plate_t, " mm n
 
 // ---- conferencias ----
 assert(enc_c[0] + ky_enc_from_end < W - wall, "placa do encoder nao cabe na lateral direita");
-// os pinos do encoder ficam 4 mm abaixo da placa da tela: so a cantoneira pode encostar neles
-assert(ky_x0 - ky_pins > scr_c[0] + scr[0] / 2 + fit + 1.2 + 0.5, "pinos do encoder encostam na cantoneira da tela");
+// 0.96": os pinos do encoder ficam 4 mm abaixo da placa da tela: so a cantoneira pode encostar neles
+assert(screen == "lcd190" || ky_x0 - ky_pins > scr_c[0] + scr[0] / 2 + fit + 1.2 + 0.5, "pinos do encoder encostam na cantoneira da tela");
+// 1.9": a placa precisa caber entre os parafusos e o encoder/trava, e passar por cima da plaquinha
+assert(screen != "lcd190" || scr_right_max - scr_left_min >= scr[0], "tela de 1.9 nao cabe entre os parafusos e o encoder");
+assert(screen != "lcd190" || glass_t + pcb_t + scr_under + 1.0 < 6.5, "tela de 1.9 encosta na plaquinha do encoder");
 assert(enc_c[1] - ky_pcb[1] / 2 > 3.5 + post_d / 2 && enc_c[1] + ky_pcb[1] / 2 < L - 3.5 - post_d / 2,
        "placa do encoder encosta nos parafusos do painel: aumente strip");
 // cantoneira de tras da tela x parede de tras (o painel e inclinado, a parede e reta)
@@ -393,7 +407,7 @@ module plate() {
 // ---------------- painel inclinado (coordenadas do painel) -----------
 module panel() {
   ow = scr[0]; od = scr[1];
-  hh = glass_t + 1.6 + 1.0;
+  hh = glass_t + pcb_t + 1.0;
   difference() {
     union() {
       intersection() {
@@ -461,7 +475,8 @@ module knob() {
 // --------------------- modulos (so para visualizar) ------------------
 module ghosts() {
   on_panel() {
-    color("darkred", 0.8) translate([scr_c[0] - scr[0] / 2, scr_c[1] - scr[1] / 2, -glass_t - 1.6]) cube([scr[0], scr[1], 1.6]);
+    color("darkred", 0.8) translate([scr_c[0] - scr[0] / 2, scr_c[1] - scr[1] / 2, -glass_t - pcb_t]) cube([scr[0], scr[1], pcb_t]);
+    color("dimgray", 0.6) translate([scr_c[0] - scr[0] / 2 + 3, scr_c[1] - scr[1] / 2 + 3, -glass_t - pcb_t - scr_under]) cube([scr[0] - 6, scr[1] - 6, scr_under]);
     color("#123") translate([win_c[0] - scr[2] / 2, win_c[1] - scr[3] / 2, -glass_t]) cube([scr[2], scr[3], glass_t - 0.05]);
     color("silver") translate([enc_c[0] - 6, enc_c[1] - 6, -6.5]) cube([12, 12, 6.5]);
     color("darkblue", 0.8) translate([ky_x0, enc_c[1] - ky_pcb[1] / 2, -8.1]) cube([ky_pcb[0], ky_pcb[1], 1.6]);

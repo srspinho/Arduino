@@ -222,12 +222,15 @@ Os arquivos têm o tamanho da tela no nome: `inclinada_190_…` (1.9") ou
 | Painel da tela e do encoder | `caixa/stl/inclinada_190_panel.stl` | já sai virado (frente na mesa) |
 | Knob | `caixa/stl/inclinada_190_knob.stl` | em pé |
 
-- **Tela de 1.9":** a área visível (42.72 × 22.70 mm) é padrão do painel, mas
-  a **placa** do módulo muda de fabricante para fabricante. O arquivo usa
-  50 × 30 mm, com o vidro centralizado e 2 mm de vidro sobre a placa (`scr190`
-  no começo do `.scad`). Meça a sua e imprima o teste da tela antes do painel.
-- Na tela de 1.9", a placa ocupa quase todo o painel, então a trava do meio
-  fica em cima da plaquinha do encoder.
+- **Tela de 1.9":** medidas do desenho do fabricante: placa de **62 × 29 ×
+  1.2 mm**, vidro de 49.72 × 25.80 × 1.43 mm centralizado na placa, área ativa
+  de 42.72 × 22.70 mm (deslocada ~1.7 mm para o lado dos pinos) e componentes
+  de até 2 mm embaixo da placa (`scr190` no começo do `.scad`). Imprima o
+  teste da tela antes do painel.
+- A placa de 62 mm não cabe ao lado da plaquinha do encoder, então a ponta
+  dela passa **por cima** da plaquinha: a tela inteira tem ~4.6 mm de altura,
+  e a plaquinha fica 6.5 mm abaixo do painel.
+- A trava do meio fica em cima da plaquinha do encoder.
 
 - **8 parafusos M2 × 8 mm**: 4 na tampa das teclas e 4 no painel.
 - Fios soldados direto, como na versão compacta.
