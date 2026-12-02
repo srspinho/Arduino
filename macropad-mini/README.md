@@ -124,6 +124,39 @@ Arquivo: `caixa/minipad_caixa.scad`. Os STL prontos para a tela de 0.96" ficam e
 Ordem de montagem: switches e encoder na tampa, tela nas cantoneiras, fios
 soldados, placa no berço, e só então feche com os parafusos.
 
+### Versão arredondada (`caixa/minipad_arredondada.scad`)
+
+![Caixa arredondada](docs/arredondada.png)
+
+![Vista de lado](docs/arredondada_lado.png)
+
+![Por dentro, com os módulos](docs/arredondada_dentro.png)
+
+É a versão inclinada para a **tela de 1.9"**, com acabamento mais suave:
+
+- **Cantos com raio de 8 mm** vistos de cima (na inclinada são 3 mm). Os cantos
+  de trás do painel acompanham a curva da caixa.
+- **Bordas de cima arredondadas** (raio de 1 mm) na tampa das teclas e no painel.
+- **Borda de baixo arredondada** (raio de 2.5 mm). Rente à mesa, ela vira um
+  chanfro de 45°, que imprime sem suporte.
+- **Tamanho:** 106.3 × 68.6 mm, com 14 mm de altura na frente e 33.7 mm atrás.
+  É uns 2 mm maior de cada lado que a inclinada, para os parafusos dos cantos
+  caberem dentro da curva.
+
+Montagem, encaixe por pressão, nervuras, trava do meio, folga na dobra e
+furo do knob são os mesmos da versão inclinada.
+
+| Peça | Arquivo |
+|---|---|
+| Teste da tela (imprima primeiro) | `caixa/stl/arredondada_teste_tela.stl` |
+| Caixa | `caixa/stl/arredondada_bottom.stl` |
+| Tampa das teclas | `caixa/stl/arredondada_plate.stl` |
+| Painel da tela e do encoder | `caixa/stl/arredondada_panel.stl` |
+| Knob | `caixa/stl/arredondada_knob.stl` |
+
+O raio dos cantos e dos arredondados é ajustável no começo do arquivo
+(`corner_r`, `fillet_top`, `fillet_bottom`).
+
 ### Versão inclinada (`caixa/minipad_inclinada.scad`)
 
 Serve para as duas telas: mude `screen` no arquivo (`"lcd190"`, o padrão, ou
