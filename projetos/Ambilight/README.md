@@ -27,8 +27,39 @@ Arduino pino 6 ──[ 330 Ω ]────────► DIN da fita (lado da 
 ```
 
 - **Não alimente a fita pelo 5 V do Arduino.** Use a fonte externa.
+- **Não ligue o +5 V da fonte ao Arduino**, que já é alimentado pela USB. Ligar os dois pode
+  fazer a fonte mandar corrente de volta para a porta USB do PC.
 - Em fitas longas, ligue 5 V e GND também na outra ponta, para não ficar amarelado no fim.
 - O Arduino continua alimentado pela USB do PC, que também leva os dados.
+
+### GND comum: por que é obrigatório
+
+O sinal de dados que sai do Arduino é uma tensão medida em relação ao GND **dele**. A
+fita lê esse sinal em relação ao GND **da fonte dela**. Se os dois GNDs não estiverem
+ligados, eles não têm uma referência em comum, e a fita recebe lixo. O resultado é a fita
+não acender, piscar ou mostrar cores aleatórias.
+
+**Regra:** o GND (negativo) de **todas** as fontes e o do Arduino ficam ligados entre si.
+Só o negativo: os positivos (+5 V) **não** se ligam entre si.
+
+Use um fio de GND tão grosso quanto o de +5 V, porque toda a corrente da fita volta por
+ele. Um GND fino esquenta e causa queda de tensão.
+
+### Usando mais de uma fonte
+
+Em fitas grandes, é comum dividir a fita em trechos, com uma fonte para cada:
+
+- Ligue os **GNDs de todas as fontes juntos**, e também ao GND do Arduino.
+- **Não ligue os +5 V de fontes diferentes entre si.** Duas fontes nunca têm exatamente a
+  mesma tensão, e uma empurra corrente na outra. Corte, ou deixe desconectada, a trilha de
+  +5 V entre os trechos. As trilhas de **dados** e de **GND** continuam ligadas.
+
+```
+Fonte A (+) ──► 5V trecho 1 ║ (5V cortado aqui) ║ 5V trecho 2 ◄── Fonte B (+)
+Fonte A (−) ──► GND ────────╫───────────────────╫── GND ◄─────── Fonte B (−)
+                DIN ────────╫──── dados ────────╫── DIN
+Fonte A (−) ──► GND do Arduino
+```
 
 ## Montagem dos LEDs
 
